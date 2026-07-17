@@ -18,6 +18,7 @@ def generate(
     out_pdf: str | Path,
     author: Optional[str] = None,
     demo: bool = False,
+    api_key: Optional[str] = None,
     max_paragraphs: Optional[int] = None,
     max_chunk_chars: int = 4500,
     skip_overview: bool = False,
@@ -36,7 +37,7 @@ def generate(
     if max_paragraphs:
         paragraphs = paragraphs[:max_paragraphs]
 
-    analyzer = DemoAnalyzer() if demo else ClaudeAnalyzer()
+    analyzer = DemoAnalyzer() if demo else ClaudeAnalyzer(api_key=api_key)
     chunks = chunk_paragraphs(paragraphs, max_chars=max_chunk_chars)
     total_steps = len(chunks) + (0 if skip_overview else 1)
     done = 0

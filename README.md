@@ -20,12 +20,30 @@
 pip install -r requirements.txt
 playwright install chromium        # Chromium이 이미 있으면 생략
 python scripts/fetch_fonts.py      # 한글 폰트 (최초 실행 시 자동으로도 받음)
-export ANTHROPIC_API_KEY=sk-ant-...
+export ANTHROPIC_API_KEY=sk-ant-...   # 웹 UI에서 직접 입력해도 됨
 ```
+
+## 가장 간단한 사용법 — 드래그앤드롭
+
+```bash
+python run_app.py        # 또는: python -m deepread
+```
+
+브라우저가 자동으로 열립니다. **원서 PDF(또는 .txt)를 화면에 끌어다 놓으면** 끝:
+
+- 파일명에서 제목이 자동으로 채워집니다.
+- PDF는 **페이지 범위**를 지정할 수 있습니다 (표지·목차를 건너뛰면 결과가 좋아집니다).
+- API 키가 환경변수에 없으면 화면에 입력란이 나타납니다 (해당 작업에만 사용, 저장 안 함).
+- 진행률을 보다가 완료되면 해설본 PDF를 내려받습니다.
+
+스캔 이미지 PDF(텍스트 레이어 없음)는 지원하지 않습니다 — OCR을 먼저 거쳐 주세요.
 
 ## 사용법 — CLI
 
 ```bash
+# PDF를 바로 입력 (표지 8쪽 건너뛰고 본문부터)
+python -m deepread book.pdf -o out.pdf --title "Catch-22" --first-page 9
+
 # 레이아웃만 먼저 확인 (API 호출 없음, 무료)
 python -m deepread input.txt -o layout.pdf --title "Catch-22" --demo
 
@@ -47,6 +65,7 @@ python -m deepread input.txt -o catch22-deepread.pdf \
 | `--skip-overview` | 서두 작품 해설 생략 |
 | `--html-out out.html` | 중간 HTML도 저장 (직접 수정 후 인쇄 가능) |
 | `--demo` | API 호출 없이 데모 데이터로 레이아웃 확인 |
+| `--first-page` / `--last-page` | PDF 입력 시 처리할 페이지 범위 |
 
 ## 사용법 — 웹 UI
 

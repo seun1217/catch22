@@ -49,9 +49,15 @@ OVERVIEW_SYSTEM = """\
 class ClaudeAnalyzer:
     """Claude API 기반 분석기."""
 
-    def __init__(self, model: str = MODEL, client: anthropic.Anthropic | None = None):
+    def __init__(
+        self,
+        model: str = MODEL,
+        client: anthropic.Anthropic | None = None,
+        api_key: str | None = None,
+    ):
         self.model = model
-        self.client = client or anthropic.Anthropic()
+        # api_key가 None이면 SDK가 ANTHROPIC_API_KEY 등 환경 자격증명을 사용한다.
+        self.client = client or anthropic.Anthropic(api_key=api_key)
 
     def _system_blocks(self, prompt: str) -> list[dict]:
         return [{"type": "text", "text": prompt, "cache_control": {"type": "ephemeral"}}]

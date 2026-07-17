@@ -1,17 +1,20 @@
 """deepread 웹 인터페이스 (FastAPI).
 
 실행:
-    uvicorn deepread.web:app --host 127.0.0.1 --port 8000
+    python -m deepread            # 서버 시작 + 브라우저 자동 열기
+    uvicorn deepread.web:app --port 8000
 """
 
+import os
 import threading
 import uuid
 from pathlib import Path
 from tempfile import mkdtemp
 
-from fastapi import FastAPI, HTTPException, UploadFile, Form, File
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
+from .extract import extract_pdf_text
 from .pipeline import generate
 
 app = FastAPI(title="deepread")
@@ -23,7 +26,12 @@ _INDEX_HTML = (Path(__file__).parent / "templates" / "index.html").read_text(
 )
 
 
-def _run_job(job_id: str, text: str, params: dict) -> None:
+def _run_job(
+    job_id: str,
+    text: str | None,
+    pdf_bytes: bytes | None,
+    params: dict,
+) -> None:
     def progress(stage: str, done: int, total: int) -> None:
         with _LOCK:
             job = _JOBS[job_id]
@@ -32,6 +40,14 @@ def _run_job(job_id: str, text: str, params: dict) -> None:
             job["total"] = total
 
     try:
+        if pdf_bytes is not None:
+            progress("PDF에서 텍스트 추출 중", 0, 1)
+            text = extract_pdf_text(
+                pdf_bytes,
+                first_page=params.get("first_page"),
+                last_page=params.get("last_page"),
+            )
+        assert text is not None
         out_dir = Path(mkdtemp(prefix="deepread-web-"))
         out_pdf = out_dir / "deepread.pdf"
         result = generate(
@@ -40,6 +56,7 @@ def _run_job(job_id: str, text: str, params: dict) -> None:
             author=params.get("author") or None,
             out_pdf=out_pdf,
             demo=params.get("demo", False),
+            api_key=params.get("api_key") or None,
             max_paragraphs=params.get("max_paragraphs"),
             skip_overview=params.get("skip_overview", False),
             progress=progress,
@@ -56,6 +73,14 @@ def index() -> str:
     return _INDEX_HTML
 
 
+@app.get("/api/config")
+def config() -> dict:
+    has_env_key = bool(
+        os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
+    )
+    return {"has_env_key": has_env_key}
+
+
 @app.post("/api/jobs")
 async def create_job(
     title: str = Form(...),
@@ -63,19 +88,35 @@ async def create_job(
     text: str = Form(""),
     file: UploadFile | None = File(None),
     demo: bool = Form(False),
+    api_key: str = Form(""),
     max_paragraphs: int | None = Form(None),
+    first_page: int | None = Form(None),
+    last_page: int | None = Form(None),
     skip_overview: bool = Form(False),
 ) -> JSONResponse:
+    pdf_bytes: bytes | None = None
     if file is not None and file.filename:
         raw = await file.read()
-        try:
-            text = raw.decode("utf-8")
-        except UnicodeDecodeError:
-            text = raw.decode("utf-8", errors="replace")
-    if not text.strip():
-        raise HTTPException(status_code=422, detail="텍스트를 입력하거나 파일을 올려주세요.")
+        name = file.filename.lower()
+        if name.endswith(".pdf") or raw[:5] == b"%PDF-":
+            pdf_bytes = raw
+        else:
+            try:
+                text = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                text = raw.decode("utf-8", errors="replace")
+    if pdf_bytes is None and not text.strip():
+        raise HTTPException(
+            status_code=422, detail="PDF/텍스트 파일을 끌어다 놓거나 텍스트를 붙여넣어 주세요."
+        )
     if not title.strip():
         raise HTTPException(status_code=422, detail="작품 제목을 입력해 주세요.")
+    if not demo and not api_key.strip() and not os.environ.get("ANTHROPIC_API_KEY") \
+            and not os.environ.get("ANTHROPIC_AUTH_TOKEN"):
+        raise HTTPException(
+            status_code=422,
+            detail="Anthropic API 키를 입력하거나, 데모 모드를 선택하세요.",
+        )
 
     job_id = uuid.uuid4().hex[:12]
     with _LOCK:
@@ -84,11 +125,14 @@ async def create_job(
         "title": title.strip(),
         "author": author.strip(),
         "demo": demo,
+        "api_key": api_key.strip(),
         "max_paragraphs": max_paragraphs,
+        "first_page": first_page,
+        "last_page": last_page,
         "skip_overview": skip_overview,
     }
     threading.Thread(
-        target=_run_job, args=(job_id, text, params), daemon=True
+        target=_run_job, args=(job_id, text or None, pdf_bytes, params), daemon=True
     ).start()
     return JSONResponse({"job_id": job_id})
 
@@ -113,3 +157,16 @@ def job_pdf(job_id: str) -> FileResponse:
     return FileResponse(
         job["pdf"], media_type="application/pdf", filename="deepread.pdf"
     )
+
+
+def launch(port: int = 8770, open_browser: bool = True) -> None:
+    """서버를 시작하고 기본 브라우저를 연다 (코드 없이 쓰는 실행 경로)."""
+    import webbrowser
+
+    import uvicorn
+
+    url = f"http://127.0.0.1:{port}"
+    if open_browser:
+        threading.Timer(1.2, webbrowser.open, args=(url,)).start()
+    print(f"deepread 실행 중: {url}  (종료: Ctrl+C)")
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

@@ -1,7 +1,8 @@
 """deepread 명령행 인터페이스.
 
 사용 예:
-    python -m deepread input.txt -o output.pdf --title "Catch-22" --author "Joseph Heller"
+    python -m deepread                       # 웹 앱 실행 (드래그앤드롭 UI)
+    python -m deepread book.pdf -o out.pdf --title "Catch-22" --first-page 9
     python -m deepread input.txt -o preview.pdf --title "Catch-22" --max-paragraphs 5
     python -m deepread input.txt -o layout.pdf --title "테스트" --demo
 """
@@ -12,11 +13,19 @@ from pathlib import Path
 
 
 def main(argv: list[str] | None = None) -> int:
+    args_list = argv if argv is not None else sys.argv[1:]
+    if not args_list:
+        # 인자 없이 실행하면 드래그앤드롭 웹 앱을 띄운다.
+        from .web import launch
+
+        launch()
+        return 0
+
     parser = argparse.ArgumentParser(
         prog="deepread",
         description="영어 텍스트를 해설·주석·한국어 번역이 달린 PDF로 만든다.",
     )
-    parser.add_argument("input", help="영어 텍스트 파일 (.txt, UTF-8)")
+    parser.add_argument("input", help="영어 원문 파일 (.txt UTF-8 또는 .pdf)")
     parser.add_argument("-o", "--output", required=True, help="출력 PDF 경로")
     parser.add_argument("--title", required=True, help="작품 제목")
     parser.add_argument("--author", default=None, help="작가 이름")
@@ -38,13 +47,29 @@ def main(argv: list[str] | None = None) -> int:
         "--demo", action="store_true",
         help="API 호출 없이 데모 데이터로 레이아웃만 확인",
     )
-    args = parser.parse_args(argv)
+    parser.add_argument(
+        "--first-page", type=int, default=None,
+        help="PDF 입력 시 시작 페이지 (1부터, 표지·목차 건너뛰기용)",
+    )
+    parser.add_argument(
+        "--last-page", type=int, default=None, help="PDF 입력 시 끝 페이지"
+    )
+    args = parser.parse_args(args_list)
 
     input_path = Path(args.input)
     if not input_path.exists():
         print(f"오류: 입력 파일이 없습니다: {input_path}", file=sys.stderr)
         return 1
-    text = input_path.read_text(encoding="utf-8")
+    if input_path.suffix.lower() == ".pdf":
+        from .extract import extract_pdf_text
+
+        text = extract_pdf_text(
+            input_path.read_bytes(),
+            first_page=args.first_page,
+            last_page=args.last_page,
+        )
+    else:
+        text = input_path.read_text(encoding="utf-8")
 
     def progress(stage: str, done: int, total: int) -> None:
         print(f"[{done}/{total}] {stage}", flush=True)
