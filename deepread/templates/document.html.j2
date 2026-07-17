@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>{{ doc.title }} — 상세 해설판</title>
+<style>
+  {% if serif_font %}
+  @font-face {
+    font-family: "Noto Serif KR";
+    src: url("{{ serif_font.as_uri() }}") format("truetype");
+    font-weight: 100 900;
+  }
+  {% endif %}
+  {% if sans_font %}
+  @font-face {
+    font-family: "Noto Sans KR";
+    src: url("{{ sans_font.as_uri() }}") format("truetype");
+    font-weight: 100 900;
+  }
+  {% endif %}
+
+  :root {
+    --accent: #7a2e2e;        /* 진한 오크스블러드 — 인쇄에서도 선명 */
+    --ink: #1c1a17;
+    --muted: #6b655d;
+    --hairline: #d8d2c8;
+    --wash: #f6f3ee;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: "Noto Serif KR", "FreeSerif", serif;
+    color: var(--ink);
+    font-size: 10.5pt;
+    line-height: 1.72;
+  }
+
+  /* ── 표지 ─────────────────────────────── */
+  .cover {
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 240mm;
+    border-left: 2.5pt solid var(--accent);
+    padding-left: 10mm;
+  }
+  .cover .kicker {
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 10pt;
+    letter-spacing: 0.35em;
+    color: var(--accent);
+    margin-bottom: 8mm;
+  }
+  .cover h1 {
+    font-size: 30pt;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 4mm;
+  }
+  .cover .author {
+    font-size: 13pt;
+    color: var(--muted);
+    margin-bottom: 16mm;
+  }
+  .cover .desc {
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 9.5pt;
+    color: var(--muted);
+    line-height: 1.9;
+    max-width: 120mm;
+  }
+
+  /* ── 서두 해설 ─────────────────────────── */
+  .overview { page-break-after: always; }
+  h2.section {
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 15pt;
+    font-weight: 700;
+    color: var(--accent);
+    border-bottom: 1.2pt solid var(--accent);
+    padding-bottom: 2mm;
+    margin: 0 0 6mm;
+  }
+  .overview p { margin-bottom: 4mm; text-align: justify; }
+  .themes { margin: 5mm 0; }
+  .themes .chip {
+    display: inline-block;
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 8.5pt;
+    border: 0.7pt solid var(--accent);
+    color: var(--accent);
+    border-radius: 8pt;
+    padding: 0.5mm 3mm;
+    margin: 0 1.5mm 1.5mm 0;
+  }
+  h3.sub {
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 11pt;
+    font-weight: 700;
+    margin: 7mm 0 2.5mm;
+  }
+
+  /* ── 본문 문단 블록 ────────────────────── */
+  .para {
+    margin-bottom: 9mm;
+    page-break-inside: auto;
+  }
+  .para-head {
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    border-top: 1.4pt solid var(--ink);
+    padding-top: 1.6mm;
+    margin-bottom: 3mm;
+    page-break-after: avoid;
+  }
+  .english {
+    font-family: "FreeSerif", Georgia, "Noto Serif KR", serif;
+    font-size: 11pt;
+    line-height: 1.65;
+    text-align: justify;
+    margin-bottom: 3.5mm;
+  }
+  .anno {
+    border-bottom: 1pt solid var(--accent);
+    font-weight: 600;
+  }
+  .anno sup {
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 6.5pt;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .annotations {
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 8.8pt;
+    line-height: 1.65;
+    border-left: 0.9pt solid var(--hairline);
+    padding-left: 4mm;
+    margin: 0 0 4mm 1mm;
+  }
+  .annotations .entry { margin-bottom: 1.8mm; }
+  .annotations .num {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .annotations .phrase { font-weight: 700; }
+  .annotations .cat {
+    display: inline-block;
+    font-size: 7pt;
+    color: var(--muted);
+    border: 0.6pt solid var(--hairline);
+    border-radius: 2pt;
+    padding: 0 1.2mm;
+    margin-left: 1.2mm;
+    vertical-align: 0.4pt;
+  }
+  .annotations .note {
+    display: block;
+    color: var(--muted);
+    margin-top: 0.6mm;
+  }
+
+  .translation {
+    background: var(--wash);
+    padding: 3.5mm 4.5mm;
+    font-size: 10pt;
+    line-height: 1.8;
+    text-align: justify;
+    margin-bottom: 3.5mm;
+  }
+  .translation .label,
+  .commentary .label {
+    display: block;
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    margin-bottom: 1.6mm;
+  }
+  .commentary {
+    border: 0.8pt solid var(--accent);
+    border-left-width: 2.5pt;
+    padding: 3.5mm 4.5mm;
+    font-size: 9.5pt;
+    line-height: 1.75;
+    text-align: justify;
+  }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="kicker">깊이 읽기 · CLOSE READING EDITION</div>
+  <h1>{{ doc.title }}</h1>
+  {% if doc.author %}<div class="author">{{ doc.author }}</div>{% endif %}
+  <div class="desc">
+    원문 · 상세 주석 · 문단별 한국어 번역 · close reading 해설<br>
+    문단 수 {{ doc.paragraphs | length }} · 생성일 {{ generated_on }}<br>
+    이 자료는 개인 학습 목적으로 생성되었습니다.
+  </div>
+</section>
+
+{% if doc.overview %}
+<section class="overview">
+  <h2 class="section">작품 해설</h2>
+  {% for p in doc.overview.introduction.split('\n\n') %}
+  <p>{{ p }}</p>
+  {% endfor %}
+  {% if doc.overview.themes %}
+  <div class="themes">
+    {% for t in doc.overview.themes %}<span class="chip">{{ t }}</span>{% endfor %}
+  </div>
+  {% endif %}
+  <h3 class="sub">문체와 맥락</h3>
+  {% for p in doc.overview.style_and_context.split('\n\n') %}
+  <p>{{ p }}</p>
+  {% endfor %}
+</section>
+{% endif %}
+
+<h2 class="section">본문 · 주석 · 번역</h2>
+
+{% for para in doc.paragraphs %}
+<article class="para">
+  <div class="para-head">¶ {{ para.index }}</div>
+
+  <div class="english">{{ highlight(para.english, para.analysis.annotations) | safe }}</div>
+
+  {% if para.analysis.annotations %}
+  <div class="annotations">
+    {% for ann in para.analysis.annotations %}
+    <div class="entry">
+      <span class="num">{{ loop.index }}</span>
+      <span class="phrase">{{ ann.phrase }}</span><span class="cat">{{ category_labels.get(ann.category, ann.category) }}</span>
+      — {{ ann.meaning }}
+      {% if ann.note %}<span class="note">{{ ann.note }}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="translation">
+    <span class="label">번역</span>
+    {{ para.analysis.korean_translation }}
+  </div>
+
+  {% if para.analysis.commentary %}
+  <div class="commentary">
+    <span class="label">해설</span>
+    {{ para.analysis.commentary }}
+  </div>
+  {% endif %}
+</article>
+{% endfor %}
+
+</body>
+</html>

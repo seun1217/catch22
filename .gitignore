@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 최초 실행 시 자동 다운로드됨 (scripts/fetch_fonts.py 또는 자동)
+deepread/assets/fonts/*
+!deepread/assets/fonts/.gitkeep
+
+# 산출물
+*.pdf
+out/
