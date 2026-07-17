@@ -19,6 +19,11 @@ from .pipeline import generate
 
 app = FastAPI(title="deepread")
 
+# 공개 배포 시 무단 사용(서버 API 키·컴퓨팅 소모)을 막는 간단한 접근 코드.
+# 환경변수 DEEPREAD_ACCESS_CODE가 설정되어 있으면 작업 접수 시 일치해야 한다.
+_ACCESS_CODE = os.environ.get("DEEPREAD_ACCESS_CODE", "")
+_MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25MB
+
 _JOBS: dict[str, dict] = {}
 _LOCK = threading.Lock()
 _INDEX_HTML = (Path(__file__).parent / "templates" / "index.html").read_text(
@@ -78,7 +83,7 @@ def config() -> dict:
     has_env_key = bool(
         os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
     )
-    return {"has_env_key": has_env_key}
+    return {"has_env_key": has_env_key, "require_access_code": bool(_ACCESS_CODE)}
 
 
 @app.post("/api/jobs")
@@ -93,10 +98,18 @@ async def create_job(
     first_page: int | None = Form(None),
     last_page: int | None = Form(None),
     skip_overview: bool = Form(False),
+    access_code: str = Form(""),
 ) -> JSONResponse:
+    if _ACCESS_CODE and access_code.strip() != _ACCESS_CODE:
+        raise HTTPException(status_code=403, detail="접근 코드가 올바르지 않습니다.")
     pdf_bytes: bytes | None = None
     if file is not None and file.filename:
         raw = await file.read()
+        if len(raw) > _MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail="파일이 25MB를 넘습니다. 페이지를 나눠서 올려주세요.",
+            )
         name = file.filename.lower()
         if name.endswith(".pdf") or raw[:5] == b"%PDF-":
             pdf_bytes = raw

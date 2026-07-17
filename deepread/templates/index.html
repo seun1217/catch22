@@ -150,8 +150,13 @@
       <div id="keybox">
         <label for="api_key">Anthropic API 키</label>
         <input type="password" id="api_key" placeholder="sk-ant-...">
-        <div class="note">키는 이 컴퓨터에서 실행 중인 앱이 해당 작업에만 사용하며 저장하지 않습니다.
+        <div class="note">키는 해당 작업에만 사용하며 저장하지 않습니다.
         데모 모드는 키 없이 동작합니다.</div>
+      </div>
+
+      <div id="codebox" style="display:none">
+        <label for="access_code">접근 코드</label>
+        <input type="password" id="access_code" placeholder="관리자에게 받은 코드">
       </div>
 
       <div class="opts" style="margin-top:1rem">
@@ -192,6 +197,7 @@ let selectedFile = null;
 // ── API 키 필요 여부 표시 ──────────────────────────
 fetch("/api/config").then(r => r.json()).then(cfg => {
   if (!cfg.has_env_key) $("keybox").style.display = "block";
+  if (cfg.require_access_code) $("codebox").style.display = "block";
 }).catch(() => { $("keybox").style.display = "block"; });
 
 // ── 드래그앤드롭 ──────────────────────────────────
@@ -251,6 +257,7 @@ $("form").addEventListener("submit", async (e) => {
   fd.append("demo", $("demo").checked);
   fd.append("skip_overview", $("skip_overview").checked);
   fd.append("api_key", $("api_key") ? $("api_key").value : "");
+  fd.append("access_code", $("access_code") ? $("access_code").value : "");
   for (const k of ["max_paragraphs", "first_page", "last_page"]) {
     if ($(k).value) fd.append(k, $(k).value);
   }

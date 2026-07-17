@@ -1,0 +1,10 @@
+.git
+__pycache__
+*.pyc
+.venv
+venv
+*.pdf
+out
+# 폰트는 빌드 단계에서 새로 받는다 (빌드 컨텍스트 경량화)
+deepread/assets/fonts/*.ttf
+deepread/assets/fonts/*.txt

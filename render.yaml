@@ -1,0 +1,17 @@
+# Render.com 원클릭 배포 블루프린트
+# https://render.com/deploy?repo=<이 저장소 URL> 로 배포하면 이 파일이 사용된다.
+services:
+  - type: web
+    name: deepread
+    runtime: docker
+    plan: free          # 큰 책을 자주 돌리면 starter 이상 권장 (Chromium 메모리)
+    healthCheckPath: /api/config
+    envVars:
+      # 서버에 공용 API 키를 넣을 경우에만 설정. 비워 두면 사용자가
+      # 화면에서 자기 키를 입력하는 방식으로 동작한다(공개 URL에 더 안전).
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # 설정하면 이 코드를 아는 사람만 작업을 실행할 수 있다.
+      # 공개 URL + 서버 API 키 조합이면 반드시 설정할 것.
+      - key: DEEPREAD_ACCESS_CODE
+        sync: false
